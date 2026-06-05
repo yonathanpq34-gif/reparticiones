@@ -1,0 +1,358 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; }
+  #game { background: linear-gradient(135deg, #667eea22, #764ba222); min-height: 600px; padding: 16px; border-radius: 16px; }
+  #header { text-align: center; margin-bottom: 12px; }
+  #header h1 { font-size: 22px; font-weight: 700; color: #4c1d95; }
+  #progress-bar { display: flex; gap: 6px; justify-content: center; margin: 8px 0; }
+  .prog-dot { width: 18px; height: 18px; border-radius: 50%; background: #ddd6fe; border: 2px solid #8b5cf6; transition: all 0.3s; }
+  .prog-dot.done { background: #22c55e; border-color: #16a34a; }
+  .prog-dot.active { background: #f59e0b; border-color: #d97706; transform: scale(1.2); }
+  #exercise-info { text-align: center; background: #fff; border-radius: 12px; padding: 10px 16px; margin-bottom: 12px; border: 2px solid #c4b5fd; }
+  #exercise-info p { font-size: 15px; color: #4c1d95; font-weight: 600; }
+  #exercise-num { font-size: 12px; color: #7c3aed; margin-bottom: 4px; }
+  #objects-area { background: #fef3c7; border: 2px dashed #f59e0b; border-radius: 14px; padding: 12px; margin-bottom: 12px; min-height: 80px; }
+  #objects-area h3 { font-size: 13px; color: #92400e; margin-bottom: 8px; font-weight: 600; text-align: center; }
+  #objects-container { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 50px; }
+  .obj { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: grab; user-select: none; transition: transform 0.15s, opacity 0.2s; border: 2px solid transparent; }
+  .obj:hover { transform: scale(1.15); }
+  .obj.dragging { opacity: 0.4; transform: scale(0.9); }
+  .obj.placed { opacity: 0.3; cursor: default; pointer-events: none; }
+  #boxes-area { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .box-wrapper { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .box-label { font-size: 12px; font-weight: 700; color: #4c1d95; }
+  .drop-box { width: 110px; min-height: 90px; border-radius: 12px; border: 3px dashed #8b5cf6; background: #f5f3ff; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 4px; padding: 6px; transition: background 0.2s, border-color 0.2s; }
+  .drop-box.over { background: #ddd6fe; border-color: #7c3aed; border-style: solid; }
+  .drop-box .obj { width: 28px; height: 28px; font-size: 17px; cursor: default; pointer-events: none; }
+  .box-count { font-size: 13px; font-weight: 700; color: #6d28d9; background: #ede9fe; border-radius: 10px; padding: 2px 8px; }
+  #answer-section { background: #fff; border-radius: 12px; padding: 12px 16px; border: 2px solid #a5f3fc; text-align: center; margin-bottom: 10px; }
+  #answer-section p { font-size: 14px; color: #164e63; margin-bottom: 8px; font-weight: 600; }
+  #answer-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  #answer-input { width: 70px; height: 40px; font-size: 20px; font-weight: 700; text-align: center; border: 2px solid #0891b2; border-radius: 10px; color: #0e7490; outline: none; }
+  #check-btn { background: #0891b2; color: white; border: none; padding: 10px 20px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+  #check-btn:hover { background: #0e7490; transform: scale(1.03); }
+  #check-btn:active { transform: scale(0.97); }
+  #reset-btn { background: #f59e0b; color: white; border: none; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  #feedback { border-radius: 12px; padding: 10px 14px; margin-top: 8px; font-size: 14px; font-weight: 600; display: none; }
+  #feedback.correct { background: #dcfce7; color: #166534; border: 2px solid #4ade80; display: block; }
+  #feedback.wrong { background: #fee2e2; color: #991b1b; border: 2px solid #f87171; display: block; }
+  #next-btn { display: none; background: #22c55e; color: white; border: none; padding: 10px 24px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  #next-btn:hover { background: #16a34a; }
+  #finish-screen { display: none; text-align: center; padding: 30px 20px; }
+  #finish-screen h2 { font-size: 26px; color: #4c1d95; font-weight: 700; margin-bottom: 10px; }
+  #finish-screen p { font-size: 16px; color: #6d28d9; margin-bottom: 16px; }
+  #restart-btn { background: #7c3aed; color: white; border: none; padding: 12px 28px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .star { font-size: 36px; display: inline-block; animation: bounce 0.6s infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+  #drag-ghost { position: fixed; pointer-events: none; z-index: 9999; font-size: 28px; display: none; transform: translate(-50%, -50%); }
+</style>
+
+<h2 class="sr-only" style="position:absolute;left:-9999px">Juego de división matemática: repartir objetos en cajas</h2>
+<div id="game">
+  <div id="header">
+    <h1>🎮 ¡Aprende a Repartir!</h1>
+    <div id="progress-bar"></div>
+  </div>
+  <div id="exercise-info">
+    <div id="exercise-num"></div>
+    <p id="exercise-text"></p>
+  </div>
+  <div id="objects-area">
+    <h3>🎁 Objetos para repartir — ¡arrastra cada uno a una caja!</h3>
+    <div id="objects-container"></div>
+  </div>
+  <div id="boxes-area"></div>
+  <div id="answer-section">
+    <p>¿Cuántos objetos caben en <strong>cada caja</strong>?</p>
+    <div id="answer-row">
+      <input type="number" id="answer-input" min="1" placeholder="?" />
+      <button id="check-btn">✔ Verificar</button>
+      <button id="reset-btn">🔄 Reiniciar</button>
+    </div>
+    <div id="feedback"></div>
+    <button id="next-btn">Siguiente ejercicio →</button>
+  </div>
+  <div id="finish-screen">
+    <div><span class="star" style="animation-delay:0s">⭐</span><span class="star" style="animation-delay:0.2s">⭐</span><span class="star" style="animation-delay:0.4s">⭐</span></div>
+    <h2>¡Felicidades! 🎉</h2>
+    <p>¡Terminaste todos los ejercicios!<br>Eres un experto en repartir objetos.</p>
+    <div id="score-display" style="font-size:18px;font-weight:700;color:#4c1d95;margin-bottom:16px;"></div>
+    <button id="restart-btn">🔁 Jugar de nuevo</button>
+  </div>
+</div>
+<div id="drag-ghost"></div>
+
+<script>
+const exercises = [
+  { total: 12, boxes: 3, emoji: '🍎', name: 'manzanas' },
+  { total: 15, boxes: 5, emoji: '🍬', name: 'caramelos' },
+  { total: 16, boxes: 4, emoji: '🌟', name: 'estrellas' },
+  { total: 18, boxes: 3, emoji: '🐣', name: 'pollitos' },
+  { total: 20, boxes: 4, emoji: '🎈', name: 'globos' },
+  { total: 14, boxes: 2, emoji: '🍪', name: 'galletas' },
+];
+
+const boxNames = ['Caja 1','Caja 2','Caja 3','Caja 4','Caja 5'];
+const boxColors = ['#ddd6fe','#bae6fd','#bbf7d0','#fde68a','#fecaca'];
+const boxBorders = ['#8b5cf6','#0ea5e9','#22c55e','#f59e0b','#ef4444'];
+
+let current = 0;
+let score = 0;
+let boxCounts = [];
+let draggedId = null;
+let checked = false;
+let totalAttempts = 0;
+let correctFirst = 0;
+
+const ghost = document.getElementById('drag-ghost');
+
+function buildProgress() {
+  const bar = document.getElementById('progress-bar');
+  bar.innerHTML = '';
+  exercises.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'prog-dot' + (i < current ? ' done' : i === current ? ' active' : '');
+    bar.appendChild(d);
+  });
+}
+
+function loadExercise() {
+  checked = false;
+  const ex = exercises[current];
+  const answer = ex.total / ex.boxes;
+  boxCounts = new Array(ex.boxes).fill(0);
+
+  document.getElementById('exercise-num').textContent = `Ejercicio ${current + 1} de ${exercises.length}`;
+  document.getElementById('exercise-text').textContent =
+    `Tienes ${ex.total} ${ex.name} ${ex.emoji}. ¡Repártelas en ${ex.boxes} cajas de forma equitativa!`;
+
+  document.getElementById('feedback').className = '';
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('answer-input').value = '';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('check-btn').disabled = false;
+  document.getElementById('answer-input').disabled = false;
+
+  buildProgress();
+
+  const objCont = document.getElementById('objects-container');
+  objCont.innerHTML = '';
+  for (let i = 0; i < ex.total; i++) {
+    const el = document.createElement('div');
+    el.className = 'obj';
+    el.textContent = ex.emoji;
+    el.dataset.id = i;
+    el.dataset.placed = 'false';
+    el.style.background = '#fff8cc';
+    el.style.border = '2px solid #f59e0b';
+    el.setAttribute('draggable', 'true');
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('touchstart', onTouchStart, {passive: true});
+    objCont.appendChild(el);
+  }
+
+  const boxesArea = document.getElementById('boxes-area');
+  boxesArea.innerHTML = '';
+  for (let b = 0; b < ex.boxes; b++) {
+    const wrap = document.createElement('div');
+    wrap.className = 'box-wrapper';
+
+    const label = document.createElement('div');
+    label.className = 'box-label';
+    label.textContent = boxNames[b];
+
+    const box = document.createElement('div');
+    box.className = 'drop-box';
+    box.dataset.box = b;
+    box.style.borderColor = boxBorders[b];
+    box.style.background = boxColors[b] + '55';
+
+    const cnt = document.createElement('div');
+    cnt.className = 'box-count';
+    cnt.id = `count-${b}`;
+    cnt.textContent = '0 objetos';
+
+    box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
+    box.addEventListener('dragleave', () => box.classList.remove('over'));
+    box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); dropInBox(b, box); });
+
+    wrap.appendChild(label);
+    wrap.appendChild(box);
+    wrap.appendChild(cnt);
+    boxesArea.appendChild(wrap);
+  }
+}
+
+function onDragStart(e) {
+  const el = e.currentTarget;
+  if (el.dataset.placed === 'true' || checked) return;
+  draggedId = el.dataset.id;
+  el.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => el.classList.remove('dragging'), 200);
+}
+
+let touchDragId = null;
+let touchClone = null;
+
+function onTouchStart(e) {
+  if (checked) return;
+  const el = e.currentTarget;
+  if (el.dataset.placed === 'true') return;
+  touchDragId = el.dataset.id;
+  ghost.textContent = el.textContent;
+  ghost.style.display = 'block';
+  moveTouchGhost(e.touches[0]);
+
+  document.addEventListener('touchmove', onTouchMove, {passive: false});
+  document.addEventListener('touchend', onTouchEnd);
+}
+
+function moveTouchGhost(touch) {
+  ghost.style.left = touch.clientX + 'px';
+  ghost.style.top = touch.clientY + 'px';
+}
+
+function onTouchMove(e) {
+  e.preventDefault();
+  moveTouchGhost(e.touches[0]);
+  const boxes = document.querySelectorAll('.drop-box');
+  boxes.forEach(b => b.classList.remove('over'));
+  const t = e.touches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const box = el && el.closest('.drop-box');
+  if (box) box.classList.add('over');
+}
+
+function onTouchEnd(e) {
+  ghost.style.display = 'none';
+  document.removeEventListener('touchmove', onTouchMove);
+  document.removeEventListener('touchend', onTouchEnd);
+  const boxes = document.querySelectorAll('.drop-box');
+  boxes.forEach(b => b.classList.remove('over'));
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const box = el && el.closest('.drop-box');
+  if (box && touchDragId !== null) {
+    dropInBox(parseInt(box.dataset.box), box);
+  }
+  touchDragId = null;
+}
+
+function dropInBox(boxIdx, boxEl) {
+  const id = draggedId !== null ? draggedId : touchDragId;
+  if (id === null) return;
+  const objEl = document.querySelector(`.obj[data-id="${id}"]`);
+  if (!objEl || objEl.dataset.placed === 'true') return;
+
+  objEl.dataset.placed = 'true';
+  objEl.classList.add('placed');
+
+  const clone = document.createElement('div');
+  clone.className = 'obj';
+  clone.textContent = exercises[current].emoji;
+  clone.style.background = boxColors[boxIdx] || '#ddd6fe';
+  clone.style.border = `2px solid ${boxBorders[boxIdx] || '#8b5cf6'}`;
+  boxEl.appendChild(clone);
+
+  boxCounts[boxIdx]++;
+  document.getElementById(`count-${boxIdx}`).textContent =
+    boxCounts[boxIdx] === 1 ? '1 objeto' : `${boxCounts[boxIdx]} objetos`;
+
+  draggedId = null;
+}
+
+function checkAnswer() {
+  if (checked) return;
+  const ex = exercises[current];
+  const correct = ex.total / ex.boxes;
+  const userVal = parseInt(document.getElementById('answer-input').value);
+  const fb = document.getElementById('feedback');
+
+  totalAttempts++;
+  const allPlaced = boxCounts.reduce((a, b) => a + b, 0) === ex.total;
+  const balanced = boxCounts.every(c => c === correct);
+
+  if (isNaN(userVal)) {
+    fb.className = 'wrong';
+    fb.innerHTML = '⚠️ Por favor escribe un número en la casilla de respuesta.';
+    fb.style.display = 'block';
+    return;
+  }
+
+  checked = true;
+  if (userVal === correct && balanced) {
+    fb.className = 'correct';
+    fb.innerHTML = `🎉 ¡Muy bien! <strong>${ex.total} ÷ ${ex.boxes} = ${correct}</strong><br>¡Repartiste perfectamente ${correct} ${ex.name} ${ex.emoji} en cada caja!`;
+    score++;
+    correctFirst++;
+  } else {
+    let hint = '';
+    if (!allPlaced) hint += `📦 No arrastraste todos los objetos a las cajas. `;
+    if (!balanced) hint += `⚖️ Las cajas no tienen la misma cantidad. `;
+    if (userVal !== correct) hint += `🔢 La respuesta correcta es <strong>${correct}</strong>, no ${userVal}. `;
+    fb.className = 'wrong';
+    fb.innerHTML = `❌ ¡Casi! <br>${hint}<br>
+      <strong>Explicación:</strong> Si tienes <strong>${ex.total} ${ex.name}</strong> y las repartes en <strong>${ex.boxes} cajas</strong> iguales, en cada caja deben quedar <strong>${correct} ${ex.name}</strong>.<br>
+      ✏️ La operación es: <strong>${ex.total} ÷ ${ex.boxes} = ${correct}</strong>`;
+  }
+
+  fb.style.display = 'block';
+  document.getElementById('check-btn').disabled = true;
+  document.getElementById('answer-input').disabled = true;
+
+  if (current < exercises.length - 1) {
+    document.getElementById('next-btn').style.display = 'inline-block';
+    document.getElementById('next-btn').textContent = 'Siguiente ejercicio →';
+  } else {
+    document.getElementById('next-btn').style.display = 'inline-block';
+    document.getElementById('next-btn').textContent = '🏁 Ver resultados finales';
+  }
+}
+
+function nextExercise() {
+  current++;
+  if (current >= exercises.length) {
+    showFinish();
+  } else {
+    loadExercise();
+  }
+}
+
+function showFinish() {
+  document.getElementById('exercise-info').style.display = 'none';
+  document.getElementById('objects-area').style.display = 'none';
+  document.getElementById('boxes-area').style.display = 'none';
+  document.getElementById('answer-section').style.display = 'none';
+  const fin = document.getElementById('finish-screen');
+  fin.style.display = 'block';
+  document.getElementById('score-display').textContent =
+    `Respondiste correctamente ${score} de ${exercises.length} ejercicios 🏆`;
+  buildProgress();
+}
+
+function resetExercise() {
+  checked = false;
+  loadExercise();
+}
+
+function restartGame() {
+  current = 0;
+  score = 0;
+  document.getElementById('finish-screen').style.display = 'none';
+  document.getElementById('exercise-info').style.display = 'block';
+  document.getElementById('objects-area').style.display = 'block';
+  document.getElementById('boxes-area').style.display = 'flex';
+  document.getElementById('answer-section').style.display = 'block';
+  loadExercise();
+}
+
+document.getElementById('check-btn').addEventListener('click', checkAnswer);
+document.getElementById('reset-btn').addEventListener('click', resetExercise);
+document.getElementById('next-btn').addEventListener('click', nextExercise);
+document.getElementById('restart-btn').addEventListener('click', restartGame);
+document.getElementById('answer-input').addEventListener('keydown', e => { if (e.key === 'Enter') checkAnswer(); });
+
+loadExercise();
+</script>
